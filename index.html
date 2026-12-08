@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"><link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon.png">
+<style>:root{padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}body{margin:0}[hidden]{display:none!important}</style>
+<title>Daily Planner</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+:root{--bg:#f3f6f4;--card:#fff;--fg:#15241f;--mute:#5b6d66;--line:#d8e2dd;--acc:#17674f}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0e1613;--card:#16211d;--fg:#e4eee9;--mute:#93a79e;--line:#283730;--acc:#62c4a2;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#0e1613;--card:#16211d;--fg:#e4eee9;--mute:#93a79e;--line:#283730;--acc:#62c4a2;color-scheme:dark}
+body{background:var(--bg);color:var(--fg);font:16px/1.5 system-ui,sans-serif;padding-block:24px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+main{max-width:540px;margin:auto}
+nav{display:flex;align-items:center;justify-content:space-between;gap:8px}
+h1{font-size:1.3rem;margin:0;text-align:center}
+h2{font-size:.9rem;color:var(--mute);margin:20px 0 6px}
+button{font:inherit;background:var(--card);color:var(--fg);border:1px solid var(--line);border-radius:8px;padding:6px 14px;cursor:pointer}
+label{display:flex;gap:12px;padding:12px;background:var(--card);border-bottom:1px solid var(--line);cursor:pointer}
+input{width:20px;height:20px;margin:2px 0 0;accent-color:var(--acc);flex:none}
+small{display:block;color:var(--mute)}
+progress{width:100%;accent-color:var(--acc);margin-top:12px}
+p{color:var(--mute);text-align:center;margin:4px 0}
+details{background:var(--card);padding:8px 12px;border-bottom:1px solid var(--line)}
+summary{color:var(--acc);cursor:pointer}
+[lang=ar]{font-size:1.4rem;line-height:2.2;margin-top:12px}
+.tabs{display:flex;gap:8px;margin-bottom:16px}.tabs button{flex:1}
+button[aria-pressed=true]{background:var(--acc);color:var(--bg)}
+.row{background:var(--card);padding:10px 12px;border-bottom:1px solid var(--line)}
+.row progress{margin:0;display:block}
+</style>
+</head><body>
+<main>
+<div class="tabs"><button id="tabDay" aria-pressed="true">Day</button><button id="tabStats" aria-pressed="false">My progress</button></div>
+<section id="stats" hidden></section>
+<section id="today">
+<nav><button id="prev" aria-label="Previous day">‹</button><h1 id="date"></h1><button id="next" aria-label="Next day">›</button></nav>
+<progress id="bar" max="1" value="0" aria-label="Done today"></progress><p id="count"></p>
+<div id="list"></div>
+</section>
+<p id="status" role="status"></p>
+</main>
+<script>
+const S=[1,2,50,77,106,128,151,177,187,208,221,235,249,255,262,267,282,293,305,312,322,332,342,350,359,367,377,385,396,404,411,415,418,428,434,440,446,453,458,467,477,483,489,496,499,502,507,511,515,518,520,523,526,528,531,534,537,542,545,549,551,553,554,556,558,560,562,564,566,568,570,572,574,575,577,578,580,582,583,585,586,587,587,589,590,591,591,592,593,594,595,595,596,596,597,597,598,598,599,599,600,600,601,601,601,602,602,602,603,603,603,604,604,604],N="Al-Fatiha,Al-Baqarah,Aal Imran,An-Nisa,Al-Ma'idah,Al-An'am,Al-A'raf,Al-Anfal,At-Tawbah,Yunus,Hud,Yusuf,Ar-Ra'd,Ibrahim,Al-Hijr,An-Nahl,Al-Isra,Al-Kahf,Maryam,Ta-Ha,Al-Anbiya,Al-Hajj,Al-Mu'minun,An-Nur,Al-Furqan,Ash-Shu'ara,An-Naml,Al-Qasas,Al-Ankabut,Ar-Rum,Luqman,As-Sajdah,Al-Ahzab,Saba,Fatir,Ya-Sin,As-Saffat,Sad,Az-Zumar,Ghafir,Fussilat,Ash-Shura,Az-Zukhruf,Ad-Dukhan,Al-Jathiyah,Al-Ahqaf,Muhammad,Al-Fath,Al-Hujurat,Qaf,Adh-Dhariyat,At-Tur,An-Najm,Al-Qamar,Ar-Rahman,Al-Waqi'ah,Al-Hadid,Al-Mujadila,Al-Hashr,Al-Mumtahanah,As-Saff,Al-Jumu'ah,Al-Munafiqun,At-Taghabun,At-Talaq,At-Tahrim,Al-Mulk,Al-Qalam,Al-Haqqah,Al-Ma'arij,Nuh,Al-Jinn,Al-Muzzammil,Al-Muddaththir,Al-Qiyamah,Al-Insan,Al-Mursalat,An-Naba,An-Nazi'at,Abasa,At-Takwir,Al-Infitar,Al-Mutaffifin,Al-Inshiqaq,Al-Buruj,At-Tariq,Al-A'la,Al-Ghashiyah,Al-Fajr,Al-Balad,Ash-Shams,Al-Layl,Ad-Duha,Ash-Sharh,At-Tin,Al-Alaq,Al-Qadr,Al-Bayyinah,Az-Zalzalah,Al-Adiyat,Al-Qari'ah,At-Takathur,Al-Asr,Al-Humazah,Al-Fil,Quraysh,Al-Ma'un,Al-Kawthar,Al-Kafirun,An-Nasr,Al-Masad,Al-Ikhlas,Al-Falaq,An-Nas".split(",");
+const R=(a,b)=>Array.from({length:b-a+1},(_,i)=>a+i);
+const parts=[];
+for(const pg of [[1,...R(582,604)],R(518,581),R(208,349),R(350,517),R(2,207)])
+ for(let i=0;i<pg.length;i+=4){const c=pg.slice(i,i+4);
+  let n=N.filter((_,k)=>c.includes(S[k]));if(n.length>3)n=[n[0]+" to "+n[n.length-1]];
+  let last=0;S.forEach((s,k)=>{if(s<=c[0])last=k});
+  parts.push((c[0]===1?"p. 1, "+c[1]:"p. "+c[0])+"–"+c[c.length-1]+" · "+(n.join(", ")||"cont. "+N[last]))}
+const iso=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+const START="2026-12-08";
+let day=new Date();day.setHours(12,0,0,0);if(iso(day)<START)day=new Date(2026,11,8,12);
+let data={},col=null;
+try{data=JSON.parse(localStorage.getItem("planner"))||{}}catch(e){}
+function items(d){
+ const k=iso(d),now=iso(new Date());
+ let done=Object.keys(data).filter(x=>x<k&&data[x].quran).length;
+ if(k>now){const from=new Date(Math.max(new Date(now+"T12:00"),new Date(START+"T12:00")));done+=Math.max(0,Math.round((d-from)/864e5))}
+ const q=done<parts.length?"Day "+(done+1)+": "+parts[done]:"Khatm complete. Begin again when ready.";
+ const g=[["Morning",[["fajr","Sunnah of Fajr","2 rak'ahs before"],["dua","Recite my morning dua"],["adhkar","Morning adhkar"]]],
+ ["Through the day",[["dhuhr","Sunnah of Dhuhr","2 rak'ahs before and 2 after"],["quran","Quran, 30 minutes",q],["move","Run or walk, 30 minutes"],["book","Read my book, 20–30 minutes"]]],
+ ["Evening",[["maghrib","Sunnah of Maghrib","2 rak'ahs after"],["evening","Evening adhkar"],["isha","Sunnah of Isha","2 rak'ahs after"],["witr","Witr"],["reflect","2-minute reflection","One thing I did well, one to improve, then istighfar"],["sleep","Phone away and sleep early"]]]];
+ if(d.getDay()===5)g.push(["Friday",[["kahf","Surah Al-Kahf","Thursday night or Friday"],["salawat","Extra salawat on the Prophet ﷺ"]]]);
+ return g}
+function el(t,x){const e=document.createElement(t);if(x)e.textContent=x;return e}
+const DUA=["لَا إِلٰهَ إِلَّا اللّٰهُ وَحْدَهُ لَا شَرِيْكَ لَهُ ، لَهُ الْمُلْكُ وَلَهُ الْحَمْدُ ، وَهُوَ عَلٰى كُلِّ شَيْءٍ قَدِيْرٌ ، اَلْحَمْدُ لِلّٰهِ ، وَسُبْحَانَ اللّٰهِ ، وَلَا إِلٰهَ إِلَّا اللّٰهُ ، وَاللّٰهُ أَكْبَرُ ، وَلَا حَوْلَ وَلَا قُوَّةَ إِلَّا بِاللّٰهِ ، اَللّٰهُمَّ اغْفِرْ لِيْ","There is no god but Allah alone, with no partner. His is the dominion and praise, and He is able to do all things. Praise be to Allah, glory be to Allah, there is no god but Allah, Allah is the Greatest, and there is no power or strength except through Allah. O Allah, forgive me."];
+const KURSI=["اللَّهُ لَا إِلَٰهَ إِلَّا هُوَ الْحَيُّ الْقَيُّومُ ۚ لَا تَأْخُذُهُ سِنَةٌ وَلَا نَوْمٌ ۚ لَهُ مَا فِي السَّمَاوَاتِ وَمَا فِي الْأَرْضِ ۗ مَنْ ذَا الَّذِي يَشْفَعُ عِنْدَهُ إِلَّا بِإِذْنِهِ ۚ يَعْلَمُ مَا بَيْنَ أَيْدِيهِمْ وَمَا خَلْفَهُمْ ۖ وَلَا يُحِيطُونَ بِشَيْءٍ مِنْ عِلْمِهِ إِلَّا بِمَا شَاءَ ۚ وَسِعَ كُرْسِيُّهُ السَّمَاوَاتِ وَالْأَرْضَ ۖ وَلَا يَئُودُهُ حِفْظُهُمَا ۚ وَهُوَ الْعَلِيُّ الْعَظِيمُ","Ayat al-Kursi (2:255), once"];
+const QULS=["","Surahs Al-Ikhlas, Al-Falaq and An-Nas, 3 times each"];
+const SAYYID=["اللَّهُمَّ أَنْتَ رَبِّي لَا إِلَٰهَ إِلَّا أَنْتَ، خَلَقْتَنِي وَأَنَا عَبْدُكَ، وَأَنَا عَلَىٰ عَهْدِكَ وَوَعْدِكَ مَا اسْتَطَعْتُ، أَعُوذُ بِكَ مِنْ شَرِّ مَا صَنَعْتُ، أَبُوءُ لَكَ بِنِعْمَتِكَ عَلَيَّ، وَأَبُوءُ بِذَنْبِي فَاغْفِرْ لِي، فَإِنَّهُ لَا يَغْفِرُ الذُّنُوبَ إِلَّا أَنْتَ","Sayyid al-Istighfar, once: You are my Lord; I admit Your favours and my sins, so forgive me."];
+const BISM=["بِسْمِ اللَّهِ الَّذِي لَا يَضُرُّ مَعَ اسْمِهِ شَيْءٌ فِي الْأَرْضِ وَلَا فِي السَّمَاءِ وَهُوَ السَّمِيعُ الْعَلِيمُ","3 times: In the name of Allah, with whose name nothing on earth or in heaven can harm."];
+const TASBIH=["سُبْحَانَ اللَّهِ وَبِحَمْدِهِ","100 times: Glory and praise be to Allah."];
+const TEXT={dua:[DUA],
+adhkar:[KURSI,QULS,SAYYID,["أَصْبَحْنَا وَأَصْبَحَ الْمُلْكُ لِلَّهِ، وَالْحَمْدُ لِلَّهِ، لَا إِلَٰهَ إِلَّا اللَّهُ وَحْدَهُ لَا شَرِيكَ لَهُ","Once: We have reached the morning, and all dominion belongs to Allah."],BISM,TASBIH],
+evening:[KURSI,QULS,SAYYID,["أَمْسَيْنَا وَأَمْسَى الْمُلْكُ لِلَّهِ، وَالْحَمْدُ لِلَّهِ، لَا إِلَٰهَ إِلَّا اللَّهُ وَحْدَهُ لَا شَرِيكَ لَهُ","Once: We have reached the evening, and all dominion belongs to Allah."],BISM,["أَعُوذُ بِكَلِمَاتِ اللَّهِ التَّامَّاتِ مِنْ شَرِّ مَا خَلَقَ","3 times: I seek refuge in Allah's perfect words from the evil of what He created."],TASBIH]};
+const opened=new Set();
+function render(){
+ const k=iso(day),rec=data[k]||{};let total=0,n=0;
+ date.textContent=day.toLocaleDateString("en-GB",{weekday:"long",day:"numeric",month:"long"});
+ list.replaceChildren();
+ for(const[h,rows]of items(day)){list.append(el("h2",h));
+  for(const[id,name,note]of rows){const l=el("label"),c=el("input"),s=el("span",name);
+   c.type="checkbox";c.id=id;c.checked=!!rec[id];if(h!=="Optional"){total++;if(c.checked)n++}
+   if(note)s.append(el("small",note));l.append(c,s);list.append(l);
+   c.onchange=()=>save(k,id,c.checked);
+   if(TEXT[id]){const x=el("details");x.open=opened.has(id);x.append(el("summary","Show the words"));
+    x.ontoggle=()=>x.open?opened.add(id):opened.delete(id);
+    for(const[ar,en]of TEXT[id]){if(ar){const a=el("div",ar);a.lang="ar";a.dir="rtl";x.append(a)}x.append(el("small",en))}
+    list.append(x)}}}
+ bar.value=n/total;count.textContent=n+" of "+total+" done"}
+function save(k,id,v){
+ data[k]={...data[k],[id]:v};
+ try{localStorage.setItem("planner",JSON.stringify(data))}catch(e){}
+ render();document.getElementById(id)?.focus();
+ col?.doc(k).set(data[k]).catch(()=>status.textContent="Could not save online. Your tick is kept on this device if the browser allows.")}
+let span=7;
+function renderStats(){
+ const now=new Date();now.setHours(12,0,0,0);const t=iso(now),tally={};let streak=0,run=true,days=[];
+ for(let d=new Date(now);iso(d)>=START;d.setDate(d.getDate()-1))days.push(new Date(d));
+ for(const d of days){const rec=data[iso(d)]||{},any=Object.values(rec).some(Boolean);
+  if(run){if(any)streak++;else if(iso(d)!==t)run=false}}
+ for(const d of span?days.slice(0,span):days){const k=iso(d),rec=data[k]||{};
+  for(const[,rows]of items(d))for(const[id,name]of rows){
+   if(k===t&&!rec[id])continue;
+   const x=tally[id]||(tally[id]={name,done:0,all:0});x.all++;if(rec[id])x.done++}}
+ stats.replaceChildren();
+ const bar2=el("div");bar2.className="tabs";
+ for(const[n,l]of[[7,"7 days"],[30,"30 days"],[0,"All time"]]){const b=el("button",l);b.setAttribute("aria-pressed",span===n);b.onclick=()=>{span=n;renderStats()};bar2.append(b)}
+ stats.append(bar2);
+ const all=Object.values(tally);
+ if(!all.length){stats.append(el("p","Your stats appear here once you start ticking, from 8 December."));return}
+ const sum=k=>all.reduce((a,x)=>a+x[k],0),pct=x=>Math.round(100*x.done/x.all);
+ stats.append(el("h1",Math.round(100*sum("done")/sum("all"))+"% completed"),
+  el("p","Current streak: "+streak+(streak===1?" day":" days")),
+  el("p","Quran: "+Object.keys(data).filter(k=>k>=START&&k<=t&&data[k].quran).length+" of "+parts.length+" readings"));
+ const group=(title,list)=>{if(!list.length)return;stats.append(el("h2",title));
+  for(const x of list){const r=el("div",x.name+": "+x.done+" of "+x.all+" ("+pct(x)+"%)"),g=el("progress");r.className="row";g.max=x.all;g.value=x.done;r.append(g);stats.append(r)}};
+ all.sort((a,b)=>pct(a)-pct(b));
+ group("Needs attention",all.filter(x=>pct(x)<70));
+ group("Going well",all.filter(x=>pct(x)>=70).reverse())}
+function show(s){stats.hidden=!s;today.hidden=s;tabStats.setAttribute("aria-pressed",s);tabDay.setAttribute("aria-pressed",!s);s?renderStats():render()}
+tabDay.onclick=()=>show(false);tabStats.onclick=()=>show(true);
+prev.onclick=()=>{day.setDate(day.getDate()-1);render()};
+next.onclick=()=>{day.setDate(day.getDate()+1);render()};
+render();
+(async()=>{try{
+ const db=await window.claude?.use("db"),user=await window.claude?.use("user");
+ const uid=await user?.id();if(!db||!uid)return;
+ col=db.collection("data/users/"+uid+"/days");
+ col.onSnapshot(s=>{s.docs.forEach(d=>data[d.id]=d.data());render();if(!stats.hidden)renderStats()})
+}catch(e){}})();
+</script>
+<script>navigator.serviceWorker?.register("sw.js");navigator.storage?.persist?.()</script>
+</body></html>
